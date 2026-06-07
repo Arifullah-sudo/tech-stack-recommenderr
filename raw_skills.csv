@@ -1,0 +1,27 @@
+job_role,skills
+Data Scientist,Python SQL machine-learning statistics data-analysis pandas numpy scikit-learn tensorflow deep-learning visualization jupyter
+Machine Learning Engineer,Python tensorflow pytorch deep-learning neural-networks scikit-learn algorithms optimization cloud-computing docker kubernetes
+Backend Developer,Python Java Node.js SQL REST-APIs databases docker microservices authentication authorization AWS cloud
+Frontend Developer,JavaScript React HTML CSS TypeScript UI-design responsive-design webpack testing user-experience
+Full Stack Developer,JavaScript Python React Node.js SQL HTML CSS REST-APIs databases docker git deployment
+DevOps Engineer,AWS docker kubernetes CI-CD linux bash automation infrastructure cloud-computing terraform monitoring
+Cloud Architect,AWS Azure GCP cloud-computing infrastructure networking security docker kubernetes terraform devops
+Data Analyst,Python SQL Excel Power-BI Tableau statistics data-visualization pandas reporting business-intelligence ETL
+Cybersecurity Engineer,network-security penetration-testing cryptography linux bash firewalls vulnerability-assessment ethical-hacking SIEM
+Mobile Developer,Swift Kotlin React-Native Flutter iOS Android UI-design REST-APIs SQLite firebase
+Blockchain Developer,Solidity Ethereum smart-contracts Web3 JavaScript cryptography decentralized-applications NFT DeFi
+AI Engineer,Python deep-learning NLP computer-vision transformers huggingface OpenAI pytorch tensorflow LLMs prompt-engineering
+Database Administrator,SQL MySQL PostgreSQL MongoDB Oracle database-design indexing backup-recovery performance-tuning replication
+Systems Engineer,C++ Linux embedded-systems hardware firmware networking protocols optimization memory-management
+Site Reliability Engineer,Linux docker kubernetes monitoring alerting incident-management SLA automation bash Python cloud
+Game Developer,C++ Unity C# game-design 3D-graphics physics-engine OpenGL rendering performance-optimization multiplayer
+QA Engineer,testing automation Selenium Python Java test-planning bug-tracking CI-CD performance-testing API-testing agile
+Network Engineer,networking TCP-IP routing switching firewalls VPN protocols Cisco Linux monitoring security
+Data Engineer,Python SQL Spark Kafka ETL data-pipelines cloud-computing Airflow Hadoop big-data Snowflake
+NLP Engineer,Python NLP transformers BERT GPT huggingface text-processing linguistics deep-learning PyTorch spaCy
+Computer Vision Engineer,Python OpenCV deep-learning CNNs image-processing PyTorch TensorFlow object-detection YOLO GANs
+Robotics Engineer,Python C++ ROS robotics control-systems embedded-systems sensors SLAM computer-vision hardware
+AR/VR Developer,Unity C# 3D-graphics AR VR spatial-computing shaders WebXR OpenXR hardware optimization
+Embedded Systems Engineer,C C++ RTOS microcontrollers hardware firmware debugging protocols sensors low-level-programming
+Product Manager,agile scrum roadmap stakeholder-management data-analysis user-research product-strategy market-analysis
+UI/UX Designer,Figma design-systems user-research wireframing prototyping CSS HTML usability accessibility typography

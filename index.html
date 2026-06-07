@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tech Stack Recommender — DecodeLabs AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    /* ─── CSS VARIABLES ─────────────────────────── */
+    :root {
+      --bg:          #0a0a0f;
+      --surface:     #111118;
+      --surface2:    #18181f;
+      --border:      #2a2a38;
+      --accent:      #6c63ff;
+      --accent2:     #ff6b6b;
+      --accent3:     #43e97b;
+      --text:        #e8e8f0;
+      --text-dim:    #888899;
+      --text-faint:  #44445a;
+      --glow:        rgba(108, 99, 255, 0.15);
+      --radius:      14px;
+      --mono:        'DM Mono', monospace;
+      --display:     'Syne', sans-serif;
+      --serif:       'Instrument Serif', serif;
+    }
+
+    /* ─── RESET ─────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--display);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── NOISE OVERLAY ─────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    /* ─── GRID BG ────────────────────────────────── */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── GLOW ORBS ─────────────────────────────── */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 { width: 600px; height: 600px; background: rgba(108,99,255,0.08); top: -200px; left: -200px; }
+    .orb-2 { width: 500px; height: 500px; background: rgba(67,233,123,0.05); bottom: -100px; right: -100px; }
+
+    /* ─── LAYOUT ─────────────────────────────────── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ─── HEADER ─────────────────────────────────── */
+    header {
+      padding: 56px 0 48px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent3);
+      box-shadow: 0 0 8px var(--accent3);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+    h1 em {
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text-dim);
+      letter-spacing: 0.02em;
+      line-height: 1.7;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* ─── SECTION LABEL ─────────────────────────── */
+    .section-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 12px;
+    }
+
+    /* ─── INPUT CARD ─────────────────────────────── */
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .input-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.5;
+    }
+
+    .skill-tags-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 16px;
+      cursor: text;
+      transition: border-color 0.2s;
+    }
+    .skill-tags-area:focus-within { border-color: var(--accent); }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(108, 99, 255, 0.15);
+      border: 1px solid rgba(108, 99, 255, 0.35);
+      color: #a8a4ff;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      animation: tagIn 0.2s ease;
+    }
+    @keyframes tagIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .tag-remove {
+      cursor: pointer;
+      opacity: 0.5;
+      font-size: 14px;
+      line-height: 1;
+      transition: opacity 0.15s;
+    }
+    .tag-remove:hover { opacity: 1; }
+
+    #skill-input {
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      min-width: 180px;
+      flex: 1;
+    }
+    #skill-input::placeholder { color: var(--text-faint); }
+
+    /* ─── AUTOCOMPLETE ───────────────────────────── */
+    .autocomplete-wrapper { position: relative; }
+    #suggestions {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0; right: 0;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 100;
+      display: none;
+    }
+    #suggestions.visible { display: block; }
+    .suggestion-item {
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .suggestion-item:hover, .suggestion-item.active {
+      background: rgba(108,99,255,0.12);
+      color: var(--text);
+    }
+    .suggestion-item mark {
+      background: none;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ─── CONTROLS ───────────────────────────────── */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-n-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .top-n-control label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+    }
+    .top-n-control select {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .top-n-control select option { background: var(--surface2); }
+
+    .btn-recommend {
+      flex: 1;
+      min-width: 200px;
+      padding: 14px 28px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+      box-shadow: 0 4px 24px rgba(108,99,255,0.3);
+    }
+    .btn-recommend:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(108,99,255,0.45);
+    }
+    .btn-recommend:active { transform: translateY(0); }
+    .btn-recommend:disabled {
+      background: var(--surface2);
+      box-shadow: none;
+      cursor: not-allowed;
+      color: var(--text-faint);
+    }
+
+    .btn-clear {
+      padding: 14px 18px;
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-clear:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    /* ─── HINT ───────────────────────────────────── */
+    .hint {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-faint);
+      margin-top: 12px;
+    }
+    .hint span { color: var(--accent3); }
+
+    /* ─── POPULAR SKILLS ─────────────────────────── */
+    .quick-pills {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .quick-pills-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.15s;
+      background: transparent;
+    }
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(108,99,255,0.08);
+    }
+
+    /* ─── LOADING ────────────────────────────────── */
+    #loading {
+      display: none;
+      text-align: center;
+      padding: 60px 0;
+    }
+    .loader {
+      display: inline-block;
+      width: 40px; height: 40px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text {
+      margin-top: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .loading-step {
+      font-size: 10px;
+      color: var(--text-faint);
+      margin-top: 6px;
+    }
+
+    /* ─── ERROR ──────────────────────────────────── */
+    #error-msg {
+      display: none;
+      background: rgba(255,107,107,0.08);
+      border: 1px solid rgba(255,107,107,0.25);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #ff9999;
+      margin-bottom: 20px;
+    }
+
+    /* ─── RESULTS ────────────────────────────────── */
+    #results { display: none; }
+
+    .results-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .results-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .results-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+      animation: cardIn 0.4s ease both;
+    }
+    .result-card:hover {
+      border-color: var(--accent);
+      transform: translateX(4px);
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .result-card:nth-child(1) { animation-delay: 0.05s; }
+    .result-card:nth-child(2) { animation-delay: 0.10s; }
+    .result-card:nth-child(3) { animation-delay: 0.15s; }
+    .result-card:nth-child(4) { animation-delay: 0.20s; }
+    .result-card:nth-child(5) { animation-delay: 0.25s; }
+
+    /* rank accent bar */
+    .result-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+    }
+    .rank-1::before { background: #ffd700; }
+    .rank-2::before { background: #c0c0c0; }
+    .rank-3::before { background: #cd7f32; }
+    .rank-4::before, .rank-5::before { background: var(--border); }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .card-rank {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .card-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    /* Score Display */
+    .score-block {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .score-value {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 500;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .rank-1 .score-value { color: #ffd700; }
+    .rank-2 .score-value { color: #c0c0c0; }
+    .rank-3 .score-value { color: #cd7f32; }
+    .score-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Progress bar */
+    .progress-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .rank-1 .progress-fill { background: linear-gradient(90deg, #ffd700, #ffae00); }
+    .rank-2 .progress-fill { background: linear-gradient(90deg, #c0c0c0, #e8e8e8); }
+    .rank-3 .progress-fill { background: linear-gradient(90deg, #cd7f32, #e8a060); }
+
+    /* Matched skills */
+    .matched-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .matched-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .matched-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(67, 233, 123, 0.1);
+      border: 1px solid rgba(67, 233, 123, 0.25);
+      color: #6ef5a0;
+    }
+    .no-match-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-faint);
+      font-style: italic;
+    }
+
+    /* ─── STATS ROW ──────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      text-align: center;
+    }
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    /* ─── FOOTER ─────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 40px 0 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-faint);
+      border-top: 1px solid var(--border);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ─── SCROLLBAR ──────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ─── RESPONSIVE ─────────────────────────────── */
+    @media (max-width: 600px) {
+      .stats-row { grid-template-columns: 1fr; }
+      .score-value { font-size: 22px; }
+      .input-card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="wrapper">
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="badge">
+      <span class="badge-dot"></span>
+      DecodeLabs · Project 3 · AI Recommendation Logic
+    </div>
+    <h1>Find your <em>perfect</em><br>tech career path</h1>
+    <p class="subtitle">
+      Enter your skills below. The engine uses TF-IDF vectorization +
+      Cosine Similarity to match you against 26 job roles.
+    </p>
+  </header>
+
+  <!-- ── INPUT CARD ── -->
+  <div class="input-card">
+    <div class="section-label">// Step 1 — Ingestion</div>
+    <div class="autocomplete-wrapper">
+      <div class="skill-tags-area" id="tags-area" onclick="document.getElementById('skill-input').focus()">
+        <input
+          type="text"
+          id="skill-input"
+          placeholder="Type a skill and press Enter..."
+          autocomplete="off"
+        />
+      </div>
+      <div id="suggestions"></div>
+    </div>
+
+    <div class="hint">
+      Press <span>Enter</span> or <span>,</span> to add · Click <span>×</span> to remove · Min <span>3</span> skills required
+    </div>
+
+    <div class="quick-pills">
+      <div class="quick-pills-label">// Quick add</div>
+      <div class="pills" id="pills-container"></div>
+    </div>
+
+    <div class="controls-row" style="margin-top: 20px;">
+      <div class="top-n-control">
+        <label>TOP</label>
+        <select id="top-n-select">
+          <option value="3">3</option>
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+        </select>
+        <label>RESULTS</label>
+      </div>
+      <button class="btn-recommend" id="btn-recommend" onclick="runRecommendation()">
+        Run Similarity Engine →
+      </button>
+      <button class="btn-clear" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <!-- ── ERROR ── -->
+  <div id="error-msg"></div>
+
+  <!-- ── LOADING ── -->
+  <div id="loading">
+    <div class="loader"></div>
+    <div class="loading-text">Running recommendation pipeline...</div>
+    <div class="loading-step" id="loading-step">Ingesting user profile...</div>
+  </div>
+
+  <!-- ── RESULTS ── -->
+  <div id="results">
+    <div class="results-header">
+      <div class="results-title">Top Matches</div>
+      <div class="results-meta" id="results-meta"></div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row" id="stats-row"></div>
+
+    <!-- Cards -->
+    <div id="results-list"></div>
+  </div>
+
+</div>
+
+<!-- ── FOOTER ── -->
+<footer style="margin: 0 24px 40px;">
+  <p>Built for DecodeLabs Industrial Training Kit · Batch 2026<br>
+  TF-IDF + Cosine Similarity · Content-Based Filtering · Zero external ML libraries</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let userSkills = [];
+let allKnownSkills = [];
+let suggestionIndex = -1;
+
+/* ═══════════════════════════════════════════════════
+   POPULAR SKILLS (quick-add pills)
+═══════════════════════════════════════════════════ */
+const POPULAR = [
+  'Python', 'JavaScript', 'SQL', 'React', 'Docker',
+  'Machine Learning', 'AWS', 'TensorFlow', 'Node.js',
+  'Kubernetes', 'Deep Learning', 'TypeScript', 'Linux',
+  'PyTorch', 'Git'
+];
+
+function renderPills() {
+  const container = document.getElementById('pills-container');
+  container.innerHTML = '';
+  POPULAR.forEach(skill => {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = skill;
+    btn.onclick = () => addSkill(skill);
+    container.appendChild(btn);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   SKILL TAG MANAGEMENT
+═══════════════════════════════════════════════════ */
+function addSkill(raw) {
+  const skill = raw.trim();
+  if (!skill) return;
+  const normalized = skill.toLowerCase().replace(/\s+/g, '-');
+  if (userSkills.includes(normalized)) return;
+  userSkills.push(normalized);
+  renderTags();
+  clearSuggestions();
+  document.getElementById('skill-input').value = '';
+  document.getElementById('skill-input').focus();
+}
+
+function removeSkill(index) {
+  userSkills.splice(index, 1);
+  renderTags();
+}
+
+function renderTags() {
+  const area = document.getElementById('tags-area');
+  const input = document.getElementById('skill-input');
+  // Remove existing tags (keep input)
+  Array.from(area.querySelectorAll('.tag')).forEach(t => t.remove());
+
+  userSkills.forEach((skill, i) => {
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.innerHTML = `${skill} <span class="tag-remove" onclick="removeSkill(${i})">×</span>`;
+    area.insertBefore(tag, input);
+  });
+}
+
+function clearAll() {
+  userSkills = [];
+  renderTags();
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('error-msg').style.display = 'none';
+  document.getElementById('skill-input').value = '';
+  clearSuggestions();
+}
+
+/* ═══════════════════════════════════════════════════
+   INPUT HANDLING
+═══════════════════════════════════════════════════ */
+document.getElementById('skill-input').addEventListener('keydown', e => {
+  const suggestions = document.getElementById('suggestions');
+  const items = suggestions.querySelectorAll('.suggestion-item');
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    suggestionIndex = Math.min(suggestionIndex + 1, items.length - 1);
+    updateActiveItem(items);
+    return;
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    suggestionIndex = Math.max(suggestionIndex - 1, -1);
+    updateActiveItem(items);
+    return;
+  }
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    if (suggestionIndex >= 0 && items[suggestionIndex]) {
+      addSkill(items[suggestionIndex].dataset.value);
+    } else {
+      addSkill(e.target.value.replace(',', ''));
+    }
+    suggestionIndex = -1;
+    return;
+  }
+  if (e.key === 'Escape') {
+    clearSuggestions();
+    return;
+  }
+  if (e.key === 'Backspace' && e.target.value === '' && userSkills.length > 0) {
+    removeSkill(userSkills.length - 1);
+  }
+});
+
+document.getElementById('skill-input').addEventListener('input', e => {
+  const query = e.target.value.trim().toLowerCase();
+  if (!query) { clearSuggestions(); return; }
+  showSuggestions(query);
+  suggestionIndex = -1;
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.autocomplete-wrapper')) clearSuggestions();
+});
+
+/* ═══════════════════════════════════════════════════
+   AUTOCOMPLETE
+═══════════════════════════════════════════════════ */
+async function fetchSkillsList() {
+  try {
+    const res = await fetch('/api/skills-list');
+    const data = await res.json();
+    allKnownSkills = data.skills || [];
+  } catch (_) { allKnownSkills = []; }
+}
+
+function showSuggestions(query) {
+  const container = document.getElementById('suggestions');
+  const matches = allKnownSkills
+    .filter(s => s.includes(query) && !userSkills.includes(s))
+    .slice(0, 8);
+
+  if (!matches.length) { clearSuggestions(); return; }
+
+  container.innerHTML = matches.map(s => {
+    const highlighted = s.replace(new RegExp(`(${query})`, 'gi'), '<mark>$1</mark>');
+    return `<div class="suggestion-item" data-value="${s}" onclick="addSkill('${s}')">${highlighted}</div>`;
+  }).join('');
+
+  container.classList.add('visible');
+}
+
+function clearSuggestions() {
+  const c = document.getElementById('suggestions');
+  c.innerHTML = '';
+  c.classList.remove('visible');
+}
+
+function updateActiveItem(items) {
+  items.forEach((item, i) => {
+    item.classList.toggle('active', i === suggestionIndex);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   RECOMMENDATION PIPELINE
+═══════════════════════════════════════════════════ */
+async function runRecommendation() {
+  // Add any pending input
+  const inputVal = document.getElementById('skill-input').value.trim();
+  if (inputVal) { addSkill(inputVal); }
+
+  if (userSkills.length < 3) {
+    showError('Please add at least 3 skills to get accurate recommendations.');
+    return;
+  }
+
+  // Hide previous results
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('error-msg').style.display = 'none';
+
+  // Show loader
+  const loading = document.getElementById('loading');
+  loading.style.display = 'block';
+
+  const steps = [
+    'Ingesting user profile...',
+    'Building TF-IDF vocabulary...',
+    'Computing cosine similarity scores...',
+    'Sorting by alignment...',
+    'Filtering Top-N results...'
+  ];
+  let stepIdx = 0;
+  const stepEl = document.getElementById('loading-step');
+  const stepInterval = setInterval(() => {
+    if (stepIdx < steps.length) {
+      stepEl.textContent = steps[stepIdx++];
+    }
+  }, 300);
+
+  const topN = parseInt(document.getElementById('top-n-select').value);
+
+  try {
+    const res = await fetch('/api/recommend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ skills: userSkills, top_n: topN })
+    });
+    const data = await res.json();
+
+    clearInterval(stepInterval);
+    loading.style.display = 'none';
+
+    if (!res.ok || data.error) {
+      showError(data.error || 'Something went wrong.');
+      return;
+    }
+
+    renderResults(data);
+
+  } catch (err) {
+    clearInterval(stepInterval);
+    loading.style.display = 'none';
+    showError('Could not reach the server. Make sure Flask is running.');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER RESULTS
+═══════════════════════════════════════════════════ */
+function renderResults(data) {
+  const { recommendations, user_skills, total_roles_analyzed } = data;
+  const resultsEl = document.getElementById('results');
+
+  // Meta
+  document.getElementById('results-meta').textContent =
+    `${total_roles_analyzed} roles analyzed · ${recommendations.length} matches returned`;
+
+  // Stats
+  const topScore = recommendations[0] ? recommendations[0].match_percent : 0;
+  const totalMatched = recommendations.reduce((sum, r) => sum + r.matched_skills.length, 0);
+  const avgScore = recommendations.length
+    ? (recommendations.reduce((s, r) => s + r.match_percent, 0) / recommendations.length).toFixed(1)
+    : 0;
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-value">${topScore}%</div>
+      <div class="stat-label">Best Match</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">${user_skills.length}</div>
+      <div class="stat-label">Skills Analyzed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">${avgScore}%</div>
+      <div class="stat-label">Avg Score</div>
+    </div>
+  `;
+
+  // Cards
+  const list = document.getElementById('results-list');
+  list.innerHTML = '';
+
+  recommendations.forEach((r, i) => {
+    const rank = i + 1;
+    const rankLabel = ['🥇 RANK 1', '🥈 RANK 2', '🥉 RANK 3'][i] || `# RANK ${rank}`;
+    const matchedHTML = r.matched_skills.length
+      ? r.matched_skills.map(s => `<span class="matched-tag">${s}</span>`).join('')
+      : '<span class="no-match-tag">No direct tag overlap — matched via TF-IDF vector alignment</span>';
+
+    const card = document.createElement('div');
+    card.className = `result-card rank-${Math.min(rank, 5)}`;
+    card.innerHTML = `
+      <div class="card-top">
+        <div>
+          <div class="card-rank">${rankLabel}</div>
+          <div class="card-title">${r.job_role}</div>
+        </div>
+        <div class="score-block">
+          <div class="score-value">${r.match_percent}%</div>
+          <div class="score-label">Cosine Match</div>
+        </div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: 0%" data-width="${r.match_percent}%"></div>
+      </div>
+      <div class="matched-label">// Matched Skills</div>
+      <div class="matched-tags">${matchedHTML}</div>
+    `;
+    list.appendChild(card);
+  });
+
+  resultsEl.style.display = 'block';
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Animate progress bars
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.progress-fill').forEach(bar => {
+      bar.style.width = bar.dataset.width;
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   ERROR
+═══════════════════════════════════════════════════ */
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+renderPills();
+fetchSkillsList();
+</script>
+</body>
+</html>
